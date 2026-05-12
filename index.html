@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typhoon Tracker — Philippines Safety</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <!-- ── HERO ── -->
+    <div class="tt-hero">
+        <div class="tt-hero__ring tt-hero__ring--1"></div>
+        <div class="tt-hero__ring tt-hero__ring--2"></div>
+        <div class="tt-hero__ring tt-hero__ring--3"></div>
+        <div class="tt-hero__inner">
+            <div class="tt-hero__left">
+                <div class="tt-hero__icon"><i class="fas fa-wind"></i></div>
+                <div>
+                    <h1 class="tt-hero__title">Typhoon Tracker Philippines</h1>
+                    <p class="tt-hero__sub">Real-time monitoring · AI safety assistance · ML predictions</p>
+                </div>
+            </div>
+            <div class="tt-datetime">
+                <div class="tt-datetime__label">Current Time</div>
+                <div class="tt-datetime__val" id="currentDateTime">—</div>
+            </div>
+            <div class="tt-hero__right"></div>
+        </div>
+    </div>
+
+    <div class="tt-container">
+        <div class="tt-grid">
+
+            <!-- ════ LEFT COLUMN ════ -->
+            <div>
+
+                <!-- WEATHER -->
+                <div class="tt-panel" style="animation-delay:.05s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--sky"><i class="fas fa-cloud-sun"></i></span>
+                            <h2>Real-Time Weather</h2>
+                        </div>
+                        <span class="tt-badge tt-badge--muted tt-mono" id="lastUpdate">Updating…</span>
+                    </div>
+                    <div class="tt-weather-grid">
+                        <div class="tt-wc tt-wc--wind">
+                            <div class="tt-wc__icon"><i class="fas fa-wind"></i></div>
+                            <div>
+                                <div class="tt-wc__label">Wind Speed</div>
+                                <div class="tt-wc__val" id="windSpeed">—<span class="tt-wc__unit">km/h</span></div>
+                                <div class="tt-wc__spark"></div>
+                                <div class="tt-wc__status" id="windStatus">Checking…</div>
+                            </div>
+                        </div>
+                        <div class="tt-wc tt-wc--temp">
+                            <div class="tt-wc__icon"><i class="fas fa-thermometer-half"></i></div>
+                            <div>
+                                <div class="tt-wc__label">Temperature</div>
+                                <div class="tt-wc__val" id="temperature">—<span class="tt-wc__unit">°C</span></div>
+                                <div class="tt-wc__spark"></div>
+                                <div class="tt-wc__status" id="tempStatus">Checking…</div>
+                            </div>
+                        </div>
+                        <div class="tt-wc tt-wc--pres">
+                            <div class="tt-wc__icon"><i class="fas fa-tachometer-alt"></i></div>
+                            <div>
+                                <div class="tt-wc__label">Pressure</div>
+                                <div class="tt-wc__val" id="pressure">—<span class="tt-wc__unit">hPa</span></div>
+                                <div class="tt-wc__spark"></div>
+                                <div class="tt-wc__status" id="pressureStatus">Checking…</div>
+                            </div>
+                        </div>
+                        <div class="tt-wc tt-wc--humi">
+                            <div class="tt-wc__icon"><i class="fas fa-tint"></i></div>
+                            <div>
+                                <div class="tt-wc__label">Humidity</div>
+                                <div class="tt-wc__val" id="humidity">—<span class="tt-wc__unit">%</span></div>
+                                <div class="tt-wc__spark"></div>
+                                <div class="tt-wc__status" id="humidityStatus">Checking…</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tt-location"><i class="fas fa-map-marker-alt"></i><span id="userLocation">Detecting
+                            location…</span></div>
+                </div>
+
+                <!-- ML PREDICTIONS -->
+                <div class="tt-panel" style="animation-delay:.1s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--indigo"><i class="fas fa-brain"></i></span>
+                            <h2>ML Weather Predictions</h2>
+                        </div>
+                        <span class="tt-badge tt-badge--muted tt-mono" id="mlLastUpdate">Waiting for data…</span>
+                    </div>
+                    <div class="ml-grid">
+                        <div class="ml-card">
+                            <div class="ml-card__top">
+                                <span class="ml-card__label">Rain Probability</span>
+                                <span class="ml-card__icon" style="background:var(--info-light);color:var(--info)"><i
+                                        class="fas fa-umbrella"></i></span>
+                            </div>
+                            <div><span class="ml-card__val" id="mlRainProb">—</span><span class="ml-card__unit">%</span>
+                            </div>
+                            <div class="ml-card__sub" id="mlRainLabel">Awaiting data</div>
+                            <div class="ml-card__bar">
+                                <div class="ml-card__bar-fill" id="mlRainBar"
+                                    style="background:linear-gradient(90deg,var(--info),#60a5fa);width:0"></div>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-card__top">
+                                <span class="ml-card__label">Flood Risk</span>
+                                <span class="ml-card__icon"
+                                    style="background:var(--danger-light);color:var(--danger)"><i
+                                        class="fas fa-water"></i></span>
+                            </div>
+                            <div><span class="ml-card__val" id="mlFloodRisk">—</span><span
+                                    class="ml-card__unit">%</span></div>
+                            <div class="ml-card__sub" id="mlFloodLabel">Awaiting data</div>
+                            <div class="ml-card__bar">
+                                <div class="ml-card__bar-fill" id="mlFloodBar"
+                                    style="background:linear-gradient(90deg,var(--danger),#f87171);width:0"></div>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-card__top">
+                                <span class="ml-card__label">Storm Severity</span>
+                                <span class="ml-card__icon"
+                                    style="background:var(--warning-light);color:var(--amber-dark)"><i
+                                        class="fas fa-bolt"></i></span>
+                            </div>
+                            <div><span class="ml-card__val" id="mlSeverity">—</span><span
+                                    class="ml-card__unit">/10</span></div>
+                            <div class="ml-card__sub" id="mlSeverityLabel">Awaiting data</div>
+                            <div class="ml-card__bar">
+                                <div class="ml-card__bar-fill" id="mlSeverityBar"
+                                    style="background:linear-gradient(90deg,var(--amber-dark),var(--amber));width:0">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-card__top">
+                                <span class="ml-card__label">Wind Forecast</span>
+                                <span class="ml-card__icon" style="background:var(--sky-light);color:var(--sky)"><i
+                                        class="fas fa-wind"></i></span>
+                            </div>
+                            <div><span class="ml-card__val" id="mlWindForecast">—</span><span
+                                    class="ml-card__unit">km/h</span></div>
+                            <div class="ml-card__sub" id="mlWindLabel">6-hour prediction</div>
+                            <div class="ml-card__bar">
+                                <div class="ml-card__bar-fill" id="mlWindBar"
+                                    style="background:linear-gradient(90deg,var(--sky),#38bdf8);width:0"></div>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-card__top">
+                                <span class="ml-card__label">Pressure Trend</span>
+                                <span class="ml-card__icon" style="background:var(--teal-light);color:var(--teal)"><i
+                                        class="fas fa-chart-line"></i></span>
+                            </div>
+                            <div><span class="ml-card__val" id="mlPressureTrend">—</span><span
+                                    class="ml-card__unit">hPa/h</span></div>
+                            <div class="ml-card__sub" id="mlPressureLabel">Rate of change</div>
+                            <div class="ml-card__bar">
+                                <div class="ml-card__bar-fill" id="mlPressureBar"
+                                    style="background:linear-gradient(90deg,var(--teal),#2dd4bf);width:0"></div>
+                            </div>
+                        </div>
+                        <div class="ml-card">
+                            <div class="ml-card__top">
+                                <span class="ml-card__label">Typhoon Likelihood</span>
+                                <span class="ml-card__icon" style="background:var(--rose-light);color:var(--rose)"><i
+                                        class="fas fa-circle-notch"></i></span>
+                            </div>
+                            <div><span class="ml-card__val" id="mlTyphoonLikelihood">—</span><span
+                                    class="ml-card__unit">%</span></div>
+                            <div class="ml-card__sub" id="mlTyphoonLabel">Next 24h window</div>
+                            <div class="ml-card__bar">
+                                <div class="ml-card__bar-fill" id="mlTyphoonBar"
+                                    style="background:linear-gradient(90deg,var(--rose),#fb7185);width:0"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Model Confidence -->
+                    <div
+                        style="padding:0 20px 6px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:flex;align-items:center;gap:6px">
+                        Model Confidence <span style="flex:1;height:1px;background:var(--border);display:block"></span>
+                    </div>
+                    <div class="ml-confidence">
+                        <div class="ml-conf-row">
+                            <span class="ml-conf-label">Linear Regression (Rain)</span>
+                            <div class="ml-conf-bar">
+                                <div class="ml-conf-fill" id="confRain"
+                                    style="background:linear-gradient(90deg,var(--info),#60a5fa);width:0"></div>
+                            </div>
+                            <span class="ml-conf-val" id="confRainVal">—</span>
+                        </div>
+                        <div class="ml-conf-row">
+                            <span class="ml-conf-label">Decision Tree (Flood)</span>
+                            <div class="ml-conf-bar">
+                                <div class="ml-conf-fill" id="confFlood"
+                                    style="background:linear-gradient(90deg,var(--danger),#f87171);width:0"></div>
+                            </div>
+                            <span class="ml-conf-val" id="confFloodVal">—</span>
+                        </div>
+                        <div class="ml-conf-row">
+                            <span class="ml-conf-label">Neural Net (Typhoon)</span>
+                            <div class="ml-conf-bar">
+                                <div class="ml-conf-fill" id="confTyphoon"
+                                    style="background:linear-gradient(90deg,var(--rose),#fb7185);width:0"></div>
+                            </div>
+                            <span class="ml-conf-val" id="confTyphoonVal">—</span>
+                        </div>
+                        <div class="ml-conf-row">
+                            <span class="ml-conf-label">ARIMA (Wind)</span>
+                            <div class="ml-conf-bar">
+                                <div class="ml-conf-fill" id="confWind"
+                                    style="background:linear-gradient(90deg,var(--sky),#38bdf8);width:0"></div>
+                            </div>
+                            <span class="ml-conf-val" id="confWindVal">—</span>
+                        </div>
+                    </div>
+                    <div id="mlAlertBox" class="ml-alert ml-alert--info" style="display:none">
+                        <i class="fas fa-brain"></i>
+                        <div>
+                            <div class="ml-alert__title" id="mlAlertTitle">ML Analysis</div>
+                            <div class="ml-alert__text" id="mlAlertText">Running models…</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAP -->
+                <div class="tt-panel" style="animation-delay:.15s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--teal"><i class="fas fa-map"></i></span>
+                            <h2>Typhoon Map</h2>
+                        </div>
+                    </div>
+                    <div id="map"></div>
+                </div>
+
+                <!-- FORECAST -->
+                <div class="tt-panel" style="animation-delay:.2s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--amber"><i
+                                    class="fas fa-calendar-alt"></i></span>
+                            <h2>7-Day Weather Forecast</h2>
+                        </div>
+                    </div>
+                    <div class="tt-forecast-grid" id="forecastDays"></div>
+                </div>
+
+            </div><!-- /left -->
+
+            <!-- ════ RIGHT SIDEBAR ════ -->
+            <div>
+
+                <!-- TYPHOON LIST -->
+                <div class="tt-panel" style="animation-delay:.08s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--rose"><i class="fas fa-wind"></i></span>
+                            <h2>Active Typhoons</h2>
+                        </div>
+                        <button class="tt-refresh-btn" id="refreshBtn" onclick="fetchTyphoons()"><i
+                                class="fas fa-sync-alt"></i> Refresh</button>
+                    </div>
+                    <div class="tt-typhoon-list" id="typhoonList">
+                        <div class="tt-empty"><i class="fas fa-search"></i>
+                            <p>Scanning for active typhoons…</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIGNAL REFERENCE -->
+                <div class="tt-panel" style="animation-delay:.12s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--indigo"><i class="fas fa-flag"></i></span>
+                            <h2>PAGASA Signal Reference</h2>
+                        </div>
+                    </div>
+                    <div style="padding:12px 20px 16px;display:flex;flex-direction:column;gap:7px">
+                        <div
+                            style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surf2);border-radius:8px;border:1px solid var(--border)">
+                            <span class="tt-badge tt-badge--success" style="flex-shrink:0">Signal #1</span>
+                            <span class="tt-mono" style="font-size:10px;flex-shrink:0">39–61 km/h</span>
+                            <span style="font-size:11px;color:var(--muted)">Low threat — stay informed</span>
+                        </div>
+                        <div
+                            style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surf2);border-radius:8px;border:1px solid var(--border)">
+                            <span class="tt-badge tt-badge--warning" style="flex-shrink:0">Signal #2</span>
+                            <span class="tt-mono" style="font-size:10px;flex-shrink:0">62–88 km/h</span>
+                            <span style="font-size:11px;color:var(--muted)">Moderate — prepare supplies</span>
+                        </div>
+                        <div
+                            style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surf2);border-radius:8px;border:1px solid var(--border)">
+                            <span class="tt-badge tt-badge--danger" style="flex-shrink:0">Signal #3</span>
+                            <span class="tt-mono" style="font-size:10px;flex-shrink:0">89–117 km/h</span>
+                            <span style="font-size:11px;color:var(--muted)">High — consider evacuation</span>
+                        </div>
+                        <div
+                            style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surf2);border-radius:8px;border:1px solid var(--border)">
+                            <span class="tt-badge tt-badge--danger" style="flex-shrink:0">Signal #4</span>
+                            <span class="tt-mono" style="font-size:10px;flex-shrink:0">118–184 km/h</span>
+                            <span style="font-size:11px;color:var(--muted)">Severe — evacuate now</span>
+                        </div>
+                        <div
+                            style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:var(--surf2);border-radius:8px;border:1px solid var(--border)">
+                            <span class="tt-badge tt-badge--danger tt-badge--pulse" style="flex-shrink:0">Signal
+                                #5</span>
+                            <span class="tt-mono" style="font-size:10px;flex-shrink:0">185+ km/h</span>
+                            <span style="font-size:11px;color:var(--muted)">Catastrophic — evacuate immediately</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EMERGENCY CONTACTS -->
+                <div class="tt-panel" style="animation-delay:.16s">
+                    <div class="tt-panel__header">
+                        <div class="tt-panel__title">
+                            <span class="tt-panel__icon tt-panel__icon--rose"><i class="fas fa-phone-alt"></i></span>
+                            <h2>Emergency Contacts</h2>
+                        </div>
+                    </div>
+                    <div style="padding:12px 20px 16px;display:flex;flex-direction:column;gap:6px">
+                        <a href="tel:911"
+                            style="display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);transition:transform .15s"
+                            onmouseover="this.style.transform='translateX(3px)'" onmouseout="this.style.transform=''">
+                            <div
+                                style="width:30px;height:30px;border-radius:8px;background:rgba(225,29,72,.1);color:var(--rose);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div style="flex:1">
+                                <div
+                                    style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">
+                                    NDRRMC</div>
+                                <div class="tt-mono" style="font-size:12px;font-weight:600">911</div>
+                            </div>
+                            <i class="fas fa-chevron-right" style="font-size:10px;color:var(--border)"></i>
+                        </a>
+                        <a href="tel:028284-0800"
+                            style="display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);transition:transform .15s"
+                            onmouseover="this.style.transform='translateX(3px)'" onmouseout="this.style.transform=''">
+                            <div
+                                style="width:30px;height:30px;border-radius:8px;background:rgba(14,165,233,.1);color:var(--sky);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">
+                                <i class="fas fa-cloud-sun"></i>
+                            </div>
+                            <div style="flex:1">
+                                <div
+                                    style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">
+                                    PAGASA</div>
+                                <div class="tt-mono" style="font-size:12px;font-weight:600">(02) 8284-0800</div>
+                            </div>
+                            <i class="fas fa-chevron-right" style="font-size:10px;color:var(--border)"></i>
+                        </a>
+                        <a href="tel:143"
+                            style="display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);transition:transform .15s"
+                            onmouseover="this.style.transform='translateX(3px)'" onmouseout="this.style.transform=''">
+                            <div
+                                style="width:30px;height:30px;border-radius:8px;background:rgba(239,68,68,.1);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">
+                                <i class="fas fa-first-aid"></i>
+                            </div>
+                            <div style="flex:1">
+                                <div
+                                    style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">
+                                    Red Cross</div>
+                                <div class="tt-mono" style="font-size:12px;font-weight:600">143</div>
+                            </div>
+                            <i class="fas fa-chevron-right" style="font-size:10px;color:var(--border)"></i>
+                        </a>
+                        <a href="tel:160"
+                            style="display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);transition:transform .15s"
+                            onmouseover="this.style.transform='translateX(3px)'" onmouseout="this.style.transform=''">
+                            <div
+                                style="width:30px;height:30px;border-radius:8px;background:rgba(180,83,9,.1);color:var(--amber-dark);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">
+                                <i class="fas fa-fire-extinguisher"></i>
+                            </div>
+                            <div style="flex:1">
+                                <div
+                                    style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">
+                                    Fire Department</div>
+                                <div class="tt-mono" style="font-size:12px;font-weight:600">160</div>
+                            </div>
+                            <i class="fas fa-chevron-right" style="font-size:10px;color:var(--border)"></i>
+                        </a>
+                    </div>
+                </div>
+
+            </div><!-- /right -->
+        </div><!-- /tt-grid -->
+    </div><!-- /tt-container -->
+
+
+    <!-- ════ CHAT BUBBLE ════ -->
+    <div class="tt-chat-bubble">
+        <button class="tt-chat-toggle" onclick="toggleChat()">
+            <div class="tt-chat-toggle__dot"></div>
+            <i class="fas fa-robot"></i>
+            <span>AI Safety Assistant</span>
+        </button>
+        <div class="tt-chat-window" id="chatBubbleWindow">
+            <div class="tt-chat-head">
+                <div>
+                    <div class="tt-chat-head__title"><i class="fas fa-robot"
+                            style="margin-right:6px;opacity:.8"></i>Ligtas AI Assistant</div>
+                    <div class="tt-chat-head__status"><span class="tt-chat-head__status-dot"></span><span
+                            id="chatStatus">Online &amp; Ready</span></div>
+                </div>
+                <div class="tt-chat-head__actions">
+                    <button class="tt-chat-head__btn" onclick="clearChatHistory()" title="Clear"><i
+                            class="fas fa-trash"></i></button>
+                    <button class="tt-chat-head__btn" onclick="toggleChat()" title="Close"><i
+                            class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="tt-chat-msgs" id="chatContainer"></div>
+            <div class="tt-quick-btns">
+                <button class="tt-quick-btn" onclick="askQuestion('Am I safe from typhoons?')">Am I safe?</button>
+                <button class="tt-quick-btn" onclick="askQuestion('What should be in my emergency kit?')">Emergency
+                    kit</button>
+                <button class="tt-quick-btn" onclick="askQuestion('Should I evacuate now?')">Evacuate?</button>
+                <button class="tt-quick-btn" onclick="askQuestion('Explain the current ML predictions')"><i
+                        class="fas fa-brain"></i> ML analysis</button>
+            </div>
+            <div class="tt-chat-input">
+                <input type="text" id="messageInput" placeholder="Ask about typhoons, safety, weather…"
+                    autocomplete="off" onkeypress="if(event.key==='Enter')sendMessage()">
+                <button class="tt-chat-send" id="sendBtn" onclick="sendMessage()"><i
+                        class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ════ FORECAST MODAL ════ -->
+    <div id="forecastModal" class="tt-modal" onclick="if(event.target===this)closeForecastModal()">
+        <div class="tt-modal__box">
+            <div class="tt-modal__hero">
+                <div class="tt-modal__hero-ring tt-modal__hero-ring--1"></div>
+                <div class="tt-modal__hero-ring tt-modal__hero-ring--2"></div>
+                <button class="tt-modal__close-btn" onclick="closeForecastModal()"><i class="fas fa-times"></i></button>
+                <div class="tt-modal__hero-inner">
+                    <div class="tt-modal__hero-left">
+                        <div class="tt-modal__day-icon" id="modalDayIcon">⛅</div>
+                        <div>
+                            <div class="tt-modal__day-name" id="modalDayName">Day</div>
+                            <div class="tt-modal__day-date" id="modalDayDate"></div>
+                            <div class="tt-modal__condition"><i class="fas fa-cloud-sun" id="modalCondIcon"></i><span
+                                    id="modalConditionText">Partly Cloudy</span></div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__hero-temps">
+                        <div class="high" id="modalTempHigh">—<span class="unit">°C</span></div>
+                        <div class="low" id="modalTempLow">/ —°C</div>
+                    </div>
+                </div>
+            </div>
+            <div class="tt-modal__body">
+                <!-- LEFT: details -->
+                <div class="tt-modal__details">
+                    <div class="tt-modal__section-label">Precipitation</div>
+                    <div class="tt-modal__detail-row">
+                        <div class="tt-modal__detail-icon" style="background:var(--sky-light);color:var(--sky)"><i
+                                class="fas fa-tint"></i></div>
+                        <div class="tt-modal__detail-text">
+                            <div class="tt-modal__detail-label">Rain Probability</div>
+                            <div class="tt-modal__detail-val" id="detailRainProb">—</div>
+                            <div class="tt-modal__detail-sub" id="detailRainProbSub">—</div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__detail-row">
+                        <div class="tt-modal__detail-icon" style="background:var(--info-light);color:var(--info)"><i
+                                class="fas fa-cloud-rain"></i></div>
+                        <div class="tt-modal__detail-text">
+                            <div class="tt-modal__detail-label">Expected Rainfall</div>
+                            <div class="tt-modal__detail-val" id="detailRainfall">—</div>
+                            <div class="tt-modal__detail-sub" id="detailRainfallSub">—</div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__section-label">Atmosphere</div>
+                    <div class="tt-modal__detail-row">
+                        <div class="tt-modal__detail-icon"
+                            style="background:var(--amber-light);color:var(--amber-dark)"><i
+                                class="fas fa-thermometer-half"></i></div>
+                        <div class="tt-modal__detail-text">
+                            <div class="tt-modal__detail-label">Temperature Range</div>
+                            <div class="tt-modal__detail-val" id="detailTempRange">—</div>
+                            <div class="tt-modal__detail-sub" id="detailTempSub">—</div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__detail-row">
+                        <div class="tt-modal__detail-icon" style="background:var(--teal-light);color:var(--teal)"><i
+                                class="fas fa-water"></i></div>
+                        <div class="tt-modal__detail-text">
+                            <div class="tt-modal__detail-label">Humidity</div>
+                            <div class="tt-modal__detail-val" id="detailHumidity">—</div>
+                            <div class="tt-modal__detail-sub" id="detailHumiditySub">—</div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__section-label">Wind</div>
+                    <div class="tt-modal__detail-row">
+                        <div class="tt-modal__detail-icon" style="background:var(--indigo-light);color:var(--indigo)"><i
+                                class="fas fa-wind"></i></div>
+                        <div class="tt-modal__detail-text">
+                            <div class="tt-modal__detail-label">Wind Speed</div>
+                            <div class="tt-modal__detail-val" id="detailWindSpeed">—</div>
+                            <div class="tt-modal__detail-sub" id="detailWindDesc">—</div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__detail-row">
+                        <div class="tt-modal__detail-icon" style="background:#fdf4ff;color:#7c3aed"><i
+                                class="fas fa-tachometer-alt"></i></div>
+                        <div class="tt-modal__detail-text">
+                            <div class="tt-modal__detail-label">Pressure</div>
+                            <div class="tt-modal__detail-val" id="detailPressure">—</div>
+                            <div class="tt-modal__detail-sub" id="detailPressureSub">—</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- RIGHT: stats -->
+                <div class="tt-modal__stats">
+                    <div class="tt-modal__section-label" style="margin-top:0">Daily Statistics</div>
+                    <div class="tt-stat-card tt-stat-card--rain">
+                        <div class="tt-stat-card__top">
+                            <span class="tt-stat-card__label">Rain Risk</span>
+                            <span class="tt-stat-card__icon"><i class="fas fa-umbrella"></i></span>
+                        </div>
+                        <div><span class="tt-stat-card__val" id="statRainProb">—</span><span
+                                class="tt-stat-card__unit">%</span></div>
+                        <div class="tt-stat-card__sub" id="statRainDesc">—</div>
+                        <div class="tt-stat-bar">
+                            <div class="tt-stat-bar__fill" id="statRainBar"></div>
+                        </div>
+                    </div>
+                    <div class="tt-stat-card tt-stat-card--heat">
+                        <div class="tt-stat-card__top">
+                            <span class="tt-stat-card__label">Temperature High</span>
+                            <span class="tt-stat-card__icon"><i class="fas fa-sun"></i></span>
+                        </div>
+                        <div><span class="tt-stat-card__val" id="statTempHigh">—</span><span
+                                class="tt-stat-card__unit">°C</span></div>
+                        <div class="tt-stat-card__sub" id="statTempDesc">—</div>
+                        <div class="tt-stat-bar">
+                            <div class="tt-stat-bar__fill" id="statTempBar"></div>
+                        </div>
+                    </div>
+                    <div class="tt-stat-card tt-stat-card--comfort">
+                        <div class="tt-stat-card__top">
+                            <span class="tt-stat-card__label">Comfort Score</span>
+                            <span class="tt-stat-card__icon"><i class="fas fa-smile"></i></span>
+                        </div>
+                        <div><span class="tt-stat-card__val" id="statComfort">—</span><span
+                                class="tt-stat-card__unit">/10</span></div>
+                        <div class="tt-stat-card__sub" id="statComfortDesc">—</div>
+                        <div class="tt-stat-bar">
+                            <div class="tt-stat-bar__fill" id="statComfortBar"></div>
+                        </div>
+                    </div>
+                    <div class="tt-modal__advice tt-modal__advice--caution" id="weatherAdvice">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div>
+                            <div class="tt-modal__advice-title" id="adviceTitle">Weather Advisory</div>
+                            <div class="tt-modal__advice-text" id="adviceText">Loading forecast details…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tt-modal__footer">
+                <div class="tt-modal__footer-meta"><i class="fas fa-satellite-dish"></i><span>Open-Meteo · PAGASA · ML
+                        Engine v2</span></div>
+                <div class="tt-modal__footer-btns">
+                    <button class="tt-modal__footer-btn tt-modal__footer-btn--ghost" onclick="closeForecastModal()"><i
+                            class="fas fa-times" style="margin-right:4px"></i>Close</button>
+                    <button class="tt-modal__footer-btn tt-modal__footer-btn--primary" onclick="askAIAboutDay()"><i
+                            class="fas fa-robot" style="margin-right:4px"></i>Ask AI About This Day</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════ CLEAR CHAT MODAL ════ -->
+    <div id="clearChatModal" class="tt-modal" onclick="if(event.target===this)closeClearChatModal()">
+        <div class="tt-modal__box tt-modal__box--sm">
+            <div class="tt-modal__hero"
+                style="background:linear-gradient(135deg,#7f1d1d,var(--danger));padding:20px 24px">
+                <button class="tt-modal__close-btn" onclick="closeClearChatModal()"><i
+                        class="fas fa-times"></i></button>
+                <div class="tt-modal__hero-inner">
+                    <div class="tt-modal__hero-left">
+                        <div class="tt-modal__day-icon" style="font-size:20px;width:46px;height:46px"><i
+                                class="fas fa-trash" style="color:#fff"></i></div>
+                        <div>
+                            <div class="tt-modal__day-name" style="font-size:16px">Clear Chat History?</div>
+                            <div class="tt-modal__day-date">This cannot be undone</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="padding:20px">
+                <p style="font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.7">All conversation history
+                    will be cleared. The AI will no longer recall past conversations. <strong
+                        style="color:var(--danger)">This cannot be undone.</strong></p>
+                <div style="display:flex;gap:9px">
+                    <button onclick="closeClearChatModal()" class="tt-modal__footer-btn tt-modal__footer-btn--ghost"
+                        style="flex:1;padding:9px">Cancel</button>
+                    <button onclick="confirmClearChat()"
+                        style="flex:1;padding:9px;background:var(--danger);color:#fff;border:none;border-radius:7px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer"><i
+                            class="fas fa-trash" style="margin-right:5px"></i>Clear History</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════ API KEY MODAL ════ -->
+    <div id="apiKeyModal" class="tt-modal">
+        <div class="tt-modal__box tt-modal__box--sm">
+            <div class="tt-modal__hero" style="padding:20px 24px">
+                <div class="tt-modal__hero-inner">
+                    <div class="tt-modal__hero-left">
+                        <div class="tt-modal__day-icon" style="font-size:20px;width:46px;height:46px"><i
+                                class="fas fa-key" style="color:#fff"></i></div>
+                        <div>
+                            <div class="tt-modal__day-name" style="font-size:16px">Anthropic API Key</div>
+                            <div class="tt-modal__day-date">Required for AI chat</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="padding:20px">
+                <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6">Enter your Anthropic API
+                    key to enable AI weather assistance. Get one free at <a href="https://console.anthropic.com"
+                        target="_blank" style="color:var(--navy-light);font-weight:600">console.anthropic.com</a>. Your
+                    key is saved locally and never sent anywhere except Anthropic.</p>
+                <input type="password" id="apiKeyInput" placeholder="sk-ant-api…"
+                    style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:12px;outline:none;margin-bottom:12px;background:var(--surf2)">
+                <div style="display:flex;gap:9px">
+                    <button onclick="closeApiKeyModal()" class="tt-modal__footer-btn tt-modal__footer-btn--ghost"
+                        style="flex:1;padding:9px">Skip</button>
+                    <button onclick="saveApiKey()"
+                        style="flex:1;padding:9px;background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;border:none;border-radius:7px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer"><i
+                            class="fas fa-check" style="margin-right:5px"></i>Save Key</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="index.js"></script>
+</body>
+
+</html>
